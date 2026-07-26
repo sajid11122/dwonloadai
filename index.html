@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLACK — Direct Extractor</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== ROOT ===== */
+    :root {
+      --bg-black: #000000;
+      --card-bg: rgba(14, 14, 16, 0.95);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(22, 22, 26, 0.95);
+      --accent-white: #ffffff;
+      --text-muted: #71717a;
+      --font-sans: 'Inter', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+      --glow-color: rgba(255, 255, 255, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+    }
+
+    body {
+      background-color: var(--bg-black);
+      color: var(--accent-white);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      perspective: 1200px;
+      background-image: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.02) 0%, transparent 60%),
+                        radial-gradient(circle at 70% 80%, rgba(255,255,255,0.01) 0%, transparent 60%);
+    }
+
+    /* ===== 3D WRAPPER ===== */
+    .app-wrapper {
+      width: 100%;
+      max-width: 520px;
+      transform-style: preserve-3d;
+      transition: transform 0.1s cubic-bezier(0.23, 1, 0.32, 1);
+      will-change: transform;
+    }
+
+    /* ===== CARD 3D with GLOW ===== */
+    .app-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 38px 28px;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.95), 0 0 60px rgba(255,255,255,0.02);
+      backdrop-filter: blur(6px);
+      transform: translateZ(0) rotateX(0) rotateY(0);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app-card::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 30px;
+      padding: 2px;
+      background: conic-gradient(from 0deg, transparent, rgba(255,255,255,0.1), transparent, rgba(255,255,255,0.05), transparent);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .app-card:hover::before {
+      opacity: 1;
+    }
+
+    .app-card:hover {
+      border-color: rgba(255,255,255,0.15);
+      box-shadow: 0 30px 100px rgba(0,0,0,0.95), 0 0 80px rgba(255,255,255,0.04);
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      transform: translateZ(20px);
+    }
+
+    .badge {
+      font-family: var(--font-code);
+      font-size: 0.68rem;
+      color: #a1a1aa;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 12px;
+      border-radius: 99px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      display: inline-block;
+      margin-bottom: 12px;
+      backdrop-filter: blur(4px);
+      transform: translateZ(10px);
+    }
+
+    .title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: #ffffff;
+      text-shadow: 0 0 40px rgba(255,255,255,0.06);
+      transform: translateZ(30px);
+    }
+
+    /* ===== INPUT GROUP 3D ===== */
+    .input-group {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 6px 6px 6px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      transform: translateZ(15px);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+
+    .input-group:focus-within {
+      border-color: rgba(255,255,255,0.25);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.7), 0 0 30px rgba(255,255,255,0.02);
+    }
+
+    .input-group input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--accent-white);
+      font-size: 0.9rem;
+      font-family: var(--font-code);
+      letter-spacing: 0.3px;
+    }
+
+    .btn-paste {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--accent-white);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-family: var(--font-code);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .btn-paste:hover {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.2);
+      transform: scale(1.02);
+    }
+
+    /* ===== MAIN BUTTON 3D ===== */
+    .btn-main {
+      width: 100%;
+      padding: 16px;
+      background: #ffffff;
+      border: none;
+      border-radius: 18px;
+      color: #000000;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transform: translateZ(20px);
+      box-shadow: 0 10px 40px rgba(255,255,255,0.05);
+      transition: all 0.2s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-main:hover {
+      background: #f0f0f0;
+      transform: translateZ(25px) scale(1.01);
+      box-shadow: 0 20px 60px rgba(255,255,255,0.08);
+    }
+
+    /* ===== SPINNER ===== */
+    .spinner {
+      display: none;
+      margin: 25px auto;
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255, 255, 255, 0.08);
+      border-top: 3px solid #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      transform: translateZ(20px);
+    }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* ===== RESULT CARD 3D ===== */
+    #result {
+      margin-top: 24px;
+      display: none;
+      background: rgba(8, 8, 10, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px;
+      transform: translateZ(15px);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+      animation: fadeSlide 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(20px) translateZ(0px); }
+      100% { opacity: 1; transform: translateY(0) translateZ(15px); }
+    }
+
+    .thumb {
+      width: 100%;
+      height: 200px;
+      border-radius: 14px;
+      object-fit: cover;
+      margin-bottom: 14px;
+      display: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      transform: translateZ(10px);
+    }
+
+    .video-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #d4d4d8;
+      line-height: 1.4;
+      margin-bottom: 18px;
+      transform: translateZ(10px);
+    }
+
+    /* ===== QUALITY LIST ===== */
+    .quality-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 340px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .download-row {
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 12px 16px;
+      border-radius: 14px;
+      transform: translateZ(8px);
+      transition: all 0.25s ease;
+    }
+
+    .row-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .quality-badge {
+      font-family: var(--font-code);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .actions { display: flex; gap: 6px; align-items: center; }
+
+    .btn-see, .btn-copy {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: var(--font-code);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .btn-dl {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      font-family: var(--font-code);
+      cursor: pointer;
+    }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-box {
+      display: none;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-family: var(--font-code);
+      color: #a1a1aa;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 99px;
+      box-shadow: 0 0 10px rgba(255,255,255,0.8);
+    }
+
+    /* ===== DEVELOPER CREDIT BUTTON ===== */
+    .dev-credit {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 99;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(14, 14, 16, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 10px 18px 10px 14px;
+      border-radius: 60px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dev-credit:hover {
+      transform: scale(1.05) translateY(-4px);
+      border-color: rgba(255,255,255,0.3);
+      background: rgba(25, 25, 30, 0.95);
+      box-shadow: 0 20px 50px rgba(255,255,255,0.05);
+    }
+
+    .dev-credit:active {
+      transform: scale(0.98);
+    }
+
+    .dev-credit .icon {
+      width: 32px;
+      height: 32px;
+      background: #ffffff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000000;
+      font-weight: 800;
+      font-size: 0.85rem;
+      font-family: var(--font-code);
+    }
+
+    .dev-credit .text {
+      color: #d4d4d8;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+
+    .dev-credit .text strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* ===== HALF-PAGE MODAL (BOTTOM SHEET) ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 80vh;
+      background: rgba(14, 14, 18, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: none;
+      border-radius: 28px 28px 0 0;
+      padding: 30px 24px;
+      box-shadow: 0 -20px 80px rgba(0,0,0,0.95);
+      transform: translateY(100%);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.active .modal-sheet {
+      transform: translateY(0);
+    }
+
+    .drag-handle {
+      width: 42px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 99px;
+      margin: 0 auto 20px auto;
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #ffffff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Modal Content Styling (Clean & Custom Content) */
+    .modal-box {
+      background: rgba(22, 22, 26, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .modal-box p {
+      font-size: 0.88rem;
+      color: #d4d4d8;
+      line-height: 1.6;
+      font-family: var(--font-code);
+    }
+
+    .modal-box p strong {
+      color: #ffffff;
+    }
+
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #a1a1aa;
+      font-family: var(--font-code);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin: 18px 0 8px 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .social-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .social-item {
+      font-family: var(--font-code);
+      font-size: 0.82rem;
+      color: #a1a1aa;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .social-item span {
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .footer-text {
+      text-align: center;
+      margin-top: 24px;
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      color: #71717a;
+      line-height: 1.6;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 18px;
+    }
+
+    @media (max-width: 480px) {
+      .app-card { padding: 28px 18px; }
+      .title { font-size: 1.8rem; }
+      .dev-credit { bottom: 16px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== 3D CARD WRAPPER ===== -->
+  <div class="app-wrapper" id="appWrapper">
+    <div class="app-card" id="appCard">
+      <div class="header">
+        <span class="badge">PURE DIRECT EXTRACTOR</span>
+        <h1 class="title">Personal Downloader</h1>
+      </div>
+
+      <div class="input-group">
+        <input type="url" id="videoUrl" placeholder="ভিডিওর লিংক দিন..." required>
+        <button class="btn-paste" onclick="pasteClipboard()">PASTE</button>
+      </div>
+
+      <button class="btn-main" onclick="fetchVideo()">ডাউনলোড লিঙ্ক বের করুন</button>
+
+      <div class="spinner" id="loader"></div>
+
+      <div id="result">
+        <img id="thumbImg" class="thumb" src="" alt="Thumbnail">
+        <p id="videoTitle" class="video-title"></p>
+        <div id="downloadButtons" class="quality-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DEVELOPER CREDIT BUTTON ===== -->
+  <div class="dev-credit" onclick="openModal()">
+    <div class="icon">H</div>
+    <div class="text">
+      <strong>All Rights</strong> for Husain ahmed
+    </div>
+  </div>
+
+  <!-- ===== HALF-PAGE MODAL (BOTTOM SHEET) ===== -->
+  <div class="modal-overlay" id="devModal" onclick="closeModalOnOverlay(event)">
+    <div class="modal-sheet">
+      <div class="drag-handle"></div>
+      <button class="modal-close-btn" onclick="closeModal()">✕</button>
+
+      <!-- Section 1: Developer Info & Bio -->
+      <div class="modal-box">
+        <p>This web application is independently designed & engineered by <strong>Husain Ahmed</strong>.</p>
+        <p style="margin-top: 10px;">Built with modern frontend architecture, high-speed video extraction logic, and customized 3D Glassmorphism design — ensuring 100% privacy and smooth user experience.</p>
+        <p style="margin-top: 10px; color: #a1a1aa; font-size: 0.8rem;">Have any suggestions, feedback, or collaboration ideas? Drop a line below!</p>
+      </div>
+
+     
+      
+      </div>
+
+      <!-- Section 3: Copyright Footer -->
+      <div class="footer-text">
+        <p style="color: #ffffff; font-weight: 600;">© 2026 Copyrights law . All Rights Reserved.</p>
+        <p style="margin-top: 4px;"> Build for personal use </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let globalMediaList = [];
+
+    // ===== MODAL FUNCTIONS =====
+    function openModal() {
+      document.getElementById('devModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('devModal').classList.remove('active');
+    }
+
+    function closeModalOnOverlay(e) {
+      if (e.target.classList.contains('modal-overlay')) {
+        closeModal();
+      }
+    }
+
+    // ===== DOWNLOADER LOGIC =====
+    async function pasteClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) document.getElementById('videoUrl').value = text;
+      } catch (err) { alert('Permission Error'); }
+    }
+
+    function copyLink(url, btnElement) {
+      navigator.clipboard.writeText(url).then(() => {
+        btnElement.innerText = 'কপিড!';
+        setTimeout(() => btnElement.innerText = 'LINK', 2000);
+      });
+    }
+
+    function getQualityScore(item) {
+      const q = String(item.quality || item.text || item.type || '').toLowerCase();
+      if (q.includes('2160') || q.includes('4k')) return 4000;
+      if (q.includes('1440') || q.includes('2k')) return 2000;
+      if (q.includes('1080')) return 1080;
+      if (q.includes('720')) return 720;
+      if (q.includes('480')) return 480;
+      if (q.includes('360')) return 360;
+      return 10;
+    }
+
+    function startProgressDownload(btnElement, downloadUrl, index) {
+      const pBox = document.getElementById(`prog-box-${index}`);
+      const pText = document.getElementById(`prog-text-${index}`);
+      const pNum = document.getElementById(`prog-num-${index}`);
+      const pFill = document.getElementById(`prog-fill-${index}`);
+
+      pBox.style.display = 'block';
+      btnElement.style.pointerEvents = 'none';
+      btnElement.style.opacity = '0.6';
+
+      let currentPercent = 0;
+      const duration = 3000;
+      const intervalTime = 30;
+      const stepIncrement = 100 / (duration / intervalTime);
+
+      const timer = setInterval(() => {
+        currentPercent += stepIncrement;
+
+        if (currentPercent >= 100) {
+          currentPercent = 100;
+          clearInterval(timer);
+
+          pText.innerText = 'Completed!';
+          pNum.innerText = '100%';
+          pFill.style.width = '100%';
+
+          const link = document.createElement('a');
+          link.href = downloadUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          setTimeout(() => {
+            pBox.style.display = 'none';
+            pFill.style.width = '0%';
+            btnElement.style.pointerEvents = 'auto';
+            btnElement.style.opacity = '1';
+          }, 2000);
+
+        } else {
+          const formatted = Math.floor(currentPercent);
+          pText.innerText = `Downloading (${formatted}%)`;
+          pNum.innerText = `${formatted}%`;
+          pFill.style.width = `${formatted}%`;
+        }
+      }, intervalTime);
+    }
+
+    function renderMediaList() {
+      const btnContainer = document.getElementById('downloadButtons');
+      btnContainer.innerHTML = '';
+
+      globalMediaList.forEach((item, index) => {
+        const rawUrl = item.url || item.link;
+        const qualityStr = String(item.quality || item.text || 'HD Video');
+        const ext = (item.extension || 'mp4').toLowerCase();
+        const safeName = `video_${index+1}.${ext}`;
+
+        const serverDownloadUrl = `/download-file?url=${encodeURIComponent(rawUrl)}&name=${encodeURIComponent(safeName)}`;
+
+        const card = document.createElement('div');
+        card.className = 'download-row';
+        card.innerHTML = `
+          <div class="row-content">
+            <div>
+              <span class="quality-badge">${qualityStr.toUpperCase()}</span>
+              <span style="font-size:0.75rem; color:#71717a; margin-left:6px; font-family:var(--font-code);">${ext.toUpperCase()}</span>
+            </div>
+            <div class="actions">
+              <a class="btn-see" href="${rawUrl}" target="_blank">SEE</a>
+              <button class="btn-copy" onclick="copyLink('${rawUrl}', this)">LINK</button>
+              <button class="btn-dl" onclick="startProgressDownload(this, '${serverDownloadUrl}', ${index})">DOWNLOAD</button>
+            </div>
+          </div>
+
+          <div class="progress-box" id="prog-box-${index}">
+            <div class="progress-info">
+              <span id="prog-text-${index}">Downloading (0%)</span>
+              <span id="prog-num-${index}">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="prog-fill-${index}"></div>
+            </div>
+          </div>
+        `;
+        btnContainer.appendChild(card);
+      });
+    }
+
+    async function fetchVideo() {
+      const urlInput = document.getElementById('videoUrl').value.trim();
+      const loader = document.getElementById('loader');
+      const resultDiv = document.getElementById('result');
+      const titleText = document.getElementById('videoTitle');
+      const thumbImg = document.getElementById('thumbImg');
+
+      if (!urlInput) return alert('ইউআরএল দিন!');
+
+      resultDiv.style.display = 'none';
+      loader.style.display = 'block';
+
+      try {
+        const response = await fetch('https://social-download-all-in-one.p.rapidapi.com/v1/social/autolink', {
+          method: 'POST',
+          headers: {
+            'x-rapidapi-key': 'eb8650f1c3mshd84bc375be079ddp1a40c1jsn2621598f261a',
+            'x-rapidapi-host': 'social-download-all-in-one.p.rapidapi.com',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ url: urlInput })
+        });
+
+        const data = await response.json();
+        loader.style.display = 'none';
+
+        const thumbnail = data.thumb || data.thumbnail || (data.picker && data.picker[0]?.thumb);
+        if (thumbnail) {
+          thumbImg.src = thumbnail;
+          thumbImg.style.display = 'block';
+        }
+
+        let rawList = data.picker || data.medias || data.links || [];
+        globalMediaList = rawList.filter(item => item.url || item.link);
+
+        if (globalMediaList.length === 0 && data.url) {
+          globalMediaList.push({ url: data.url, quality: 'HD Video', extension: 'mp4' });
+        }
+
+        globalMediaList.sort((a, b) => getQualityScore(b) - getQualityScore(a));
+
+        resultDiv.style.display = 'block';
+        titleText.innerText = data.title || "ডাউনলোড রেডি!";
+        renderMediaList();
+
+      } catch (error) {
+        loader.style.display = 'none';
+        alert('ত্রুটি: ' + error.message);
+      }
+    }
+
+    // 3D TILT EFFECT
+    (function() {
+      const card = document.getElementById('appCard');
+      const wrapper = document.getElementById('appWrapper');
+      let isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+      if (!isTouch && card) {
+        document.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+
+          const rotateY = ((x - centerX) / centerX) * 10;
+          const rotateX = ((centerY - y) / centerY) * 10;
+
+          wrapper.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(0px)`;
+          wrapper.style.transition = 'transform 0.08s cubic-bezier(0.23, 1, 0.32, 1)';
+        });
+
+        document.addEventListener('mouseleave', () => {
+          wrapper.style.transform = 'rotateX(0deg) rotateY(0deg)';
+          wrapper.style.transition = 'transform 0.6s cubic-bezier(0.23, 1, 0.32, 1)';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
